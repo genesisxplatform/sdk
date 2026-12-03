@@ -56,7 +56,9 @@ export const ComponentItem: FC<ItemProps<TComponentItem>> = ({ item, sectionId, 
           style={{
             opacity,
             transform: `rotate(${angle}deg)`,
-            ...(blur !== undefined ? { filter: `blur(${blur * 100}vw)` } : {}),
+            // Any filter other than `none` (even blur(0)) makes this div the backdrop root,
+            // which stops backdrop-filter inside the component from seeing the page behind it.
+            ...(blur !== undefined ? { filter: blur > 0 ? `blur(${blur * 100}vw)` : 'none' } : {}),
             willChange: blur !== 0 && blur !== undefined ? 'transform' : 'unset',
             transition: stateParams?.transition ?? 'none'
           }}
@@ -78,7 +80,7 @@ export const ComponentItem: FC<ItemProps<TComponentItem>> = ({ item, sectionId, 
             pointer-events: ${hasLink ? 'none' : 'auto'};
             transform: rotate(${item.area.angle}deg);
             opacity: ${item.params.opacity};
-            filter: blur(${item.params.blur}vw);
+            filter: ${item.params.blur > 0 ? `blur(${item.params.blur * 100}vw)` : 'none'};
             ${item.params.blur !== 0 ? 'will-change: transform;' : ''}
           }
         `}

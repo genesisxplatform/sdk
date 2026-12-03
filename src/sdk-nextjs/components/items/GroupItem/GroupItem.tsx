@@ -34,7 +34,8 @@ export const GroupItem: FC<ItemProps<TGroupItem>> = ({ item, sectionId, onResize
           style={{
             ...(opacity !== undefined ? { opacity } : {}),
             ...(angle !== undefined ? { transform: `rotate(${angle}deg)` } : {}),
-            ...(blur !== undefined ? { filter: `blur(${blur * 100}vw)` } : {}),
+            // blur(0) would still make this div the backdrop root and break backdrop-filter in children.
+            ...(blur !== undefined ? { filter: blur > 0 ? `blur(${blur * 100}vw)` : 'none' } : {}),
             transition: stateParams?.transition ?? 'none',
             willChange: blur !== 0 && blur !== undefined ? 'transform' : 'unset',
           }}

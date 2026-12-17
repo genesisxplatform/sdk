@@ -9,6 +9,7 @@ import { useGroupItem } from './useGroupItem';
 import { getStyleFromItemStateAndParams } from '../../../utils/getStyleFromItemStateAndParams';
 import { CompoundChild } from '../CompoundItem/CompoundChild';
 import { GroupItem as TGroupItem } from '../../../../sdk/types/article/Item';
+import { pickVariantLink, readActiveVariants } from '../../../../sdk/variants/variants';
 
 export const GroupItem: FC<ItemProps<TGroupItem>> = ({ item, sectionId, onResize, interactionCtrl, onVisibilityChange, isInCompound, isInFixedLayer, articleId }) => {
   const id = useId();
@@ -25,8 +26,15 @@ export const GroupItem: FC<ItemProps<TGroupItem>> = ({ item, sectionId, onResize
   useEffect(() => {
     onVisibilityChange?.(isInteractive);
   }, [isInteractive, onVisibilityChange]);
+  // A swappable group's link per value. The active values are read after mount, so the
+  // first render matches the server's (which shows the group's own link).
+  const [activeVariants, setActiveVariants] = useState<string[]>([]);
+  useEffect(() => {
+    if (item.variant?.links) setActiveVariants(readActiveVariants());
+  }, [item.variant?.links]);
+  const link = pickVariantLink(item.link, item.variant?.links, activeVariants);
   return (
-    <LinkWrapper link={item.link}>
+    <LinkWrapper link={link}>
       <>
         <div
           className={`group-${item.id}`}

@@ -72,7 +72,8 @@ export const CodeEmbedItem: FC<ItemProps<TCodeEmbedItem>> = ({ item, sectionId, 
         className={`embed-wrapper-${item.id}`}
         style={{
           transform: `rotate(${angle}deg)`,
-          ...(blur !== undefined ? { filter: `blur(${blur * 100}vw)` } : {}),
+          // blur(0) would still make this div the backdrop root and break backdrop-filter in embedded HTML.
+          ...(blur !== undefined ? { filter: blur > 0 ? `blur(${blur * 100}vw)` : 'none' } : {}),
           willChange: blur !== 0 && blur !== undefined ? 'transform' : 'unset',
           transition: stateParams?.transition ?? 'none'
         }}

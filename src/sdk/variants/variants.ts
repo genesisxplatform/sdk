@@ -1,18 +1,28 @@
 /**
- * Page variants (`?gx_v=<value id>`), the page half of the contract in
+ * Page variants (`?gx_v=<value>.<value>`), the page half of the contract in
  * docs/dynamic-sites/03-page-contract.md.
  *
- * A page carries every variant. A swappable item arrives from the API as a
- * base plus one copy per value that has its own content:
+ * A value is named by its URL parameter everywhere on the page; the API never
+ * sends the editor's internal value ids. Each dimension's first value is its
+ * default: own content is that value's content.
+ *
+ * A page carries every variant. A swappable item arrives from the API as its
+ * own content (the base) plus one copy per other value that has content of
+ * its own:
  *   - a copy has `variant.value` and renders with `data-gx-variant="<value>"`;
  *   - the base has `variant.replacedBy` and renders with
  *     `data-gx-base="<value> <value>"`, the values that have a copy.
- * An inline head script puts the active value ids on `<html data-gx-v="…">`
+ * An inline head script puts the active values on `<html data-gx-v="…">`
  * before the first paint, and the CSS below hides every copy that is not
  * active and every base that an active value replaces. Nothing is swapped
  * after load, so nothing flickers. With no parameter, an unknown value or no
- * JavaScript, the base page shows.
+ * JavaScript, the base page (every dimension's first value) shows.
+ *
+ * A group is never copied; only its link may differ per value
+ * (`variant.links`), and it is picked after mount (`pickVariantLink`).
  */
+
+import type { Link } from '../types/article/Item';
 
 export const VARIANT_PARAM = 'gx_v';
 export const ACTIVE_VARIANTS_ATTR = 'data-gx-v';
@@ -25,12 +35,17 @@ const VALUE_ID = /^[a-z0-9-]{1,32}$/;
 const MAX_ACTIVE = 8;
 
 export interface ItemVariant {
-  /** On a copy: the value id it shows for. */
+  /** On a copy: the value it shows for. */
   value?: string;
-  /** On the base: the value ids that have a copy, and so hide the base. */
+  /** On the base: the values that have a copy, and so hide the base. */
   replacedBy?: string[];
   /** On a copy: the id of the swappable item it was made from. */
   source?: string;
+  /**
+   * On a swappable group: its link for each value that has one of its own
+   * (`null`: that value has no link). Any other value uses `link`.
+   */
+  links?: Record<string, Link | null>;
 }
 
 export interface ProjectVariants {
@@ -38,9 +53,9 @@ export interface ProjectVariants {
     id: string;
     /** The dimension's name as the designer wrote it ("Occasion"). */
     name?: string;
-    /** Value ids: what `gx_v` carries. */
+    /** The values' URL parameters, what `gx_v` carries, in the designer's order: the first is the default. */
     values: string[];
-    /** Each value id's name ("Everyday Wellness"). Read by the export's gx-variants.json, never by the page. */
+    /** Each value's name ("Everyday Wellness"), keyed by parameter. Read by the export's gx-variants.json, never by the page. */
     valueNames?: Record<string, string>;
   }[];
 }
@@ -121,6 +136,23 @@ export function isVariantShown(variant: Pick<ItemVariant, 'value' | 'replacedBy'
   if (!variant) return true;
   if (variant.value !== undefined) return active.includes(variant.value);
   return !(variant.replacedBy ?? []).some(value => active.includes(value));
+}
+
+/**
+ * The link a swappable group shows under the active values: its own value's when an
+ * active value has one (`null` there means no link), else the group's own. A group
+ * belongs to one dimension, so at most one of its values is active on a well-formed
+ * link. Read the active values after mount, so the first render matches the server's.
+ */
+export function pickVariantLink<L>(
+  link: L | undefined,
+  links: Record<string, L | null> | undefined,
+  active: string[]
+): L | undefined {
+  if (!links) return link;
+  const value = active.find(v => Object.prototype.hasOwnProperty.call(links, v));
+  if (value === undefined) return link;
+  return links[value] ?? undefined;
 }
 
 /** A section's background: the two things a variant value can replace. */

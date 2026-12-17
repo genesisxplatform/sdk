@@ -6,8 +6,10 @@ import {
   getVariantValues,
   isVariantShown,
   parseVariantParam,
+  pickVariantLink,
   variantsHeadScript
 } from './variants';
+import { ItemVariantSchema } from '../schemas/article/ItemBase.schema';
 
 const variants = {
   dimensions: [
@@ -125,5 +127,43 @@ describe('section backgrounds', () => {
   it('writes nothing for a section without variants or a value id that is not a slug', () => {
     expect(getSectionColorCss('.section-s1', undefined, c => c ?? '')).toBe('');
     expect(getSectionColorCss('.section-s1', [{ value: 'a"]{}', color: 'red' }], c => c ?? '')).toBe('');
+  });
+});
+
+describe('a swappable group\'s link', () => {
+  const own = { url: 'https://walmart.example', target: '_blank' };
+  const target = { url: 'https://target.example', target: '_blank' };
+  const links = { tgt: target, kroger: null };
+
+  it('is the group\'s own with no active value, one the group has nothing for, or no links', () => {
+    expect(pickVariantLink(own, links, [])).toBe(own);
+    expect(pickVariantLink(own, links, ['female'])).toBe(own);
+    expect(pickVariantLink(own, undefined, ['tgt'])).toBe(own);
+    expect(pickVariantLink(undefined, undefined, [])).toBeUndefined();
+  });
+
+  it('is the active value\'s own link, whichever position the value has in the parameter', () => {
+    expect(pickVariantLink(own, links, ['tgt'])).toBe(target);
+    expect(pickVariantLink(own, links, ['female', 'tgt'])).toBe(target);
+  });
+
+  it('is none for a value whose link was removed, even where the group has one', () => {
+    expect(pickVariantLink(own, links, ['kroger'])).toBeUndefined();
+  });
+
+  it('may be a value\'s own where the group itself has none', () => {
+    expect(pickVariantLink(undefined, links, ['tgt'])).toBe(target);
+  });
+
+  it('never reads a key inherited from Object', () => {
+    expect(pickVariantLink(own, links, ['constructor'])).toBe(own);
+  });
+
+  it('arrives in the item\'s variant: URL and scene links, and null for no link', () => {
+    const scene = { type: 'scene', animation: 'fade', duration: 300, value: 'article-2' };
+    const variant = { links: { tgt: { type: 'url', ...target }, kroger: null, wm: scene } };
+    expect(ItemVariantSchema.parse(variant)).toEqual(variant);
+    expect(ItemVariantSchema.parse({ replacedBy: ['tgt'] })).toEqual({ replacedBy: ['tgt'] });
+    expect(ItemVariantSchema.safeParse({ links: { tgt: { url: '' } } }).success).toBe(false);
   });
 });

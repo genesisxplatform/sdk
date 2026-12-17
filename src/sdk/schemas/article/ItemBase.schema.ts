@@ -46,7 +46,8 @@ export const CompoundSettingsSchema = z.object({
 export const ItemVariantSchema = z.object({
   value: z.string().optional(),
   replacedBy: z.array(z.string()).optional(),
-  source: z.string().optional()
+  source: z.string().optional(),
+  links: z.record(z.string(), Link.nullable()).optional()
 });
 
 export const ItemBaseSchema = z.object({
